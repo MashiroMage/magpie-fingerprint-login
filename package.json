@@ -1,0 +1,73 @@
+{
+  "name": "magpie-fingerprint-login",
+  "version": "0.1.0",
+  "description": "Isolated browser sign-in plugin for Magpie with interactive remote view, automatic per-account proxy sync, and authenticated SOCKS5 bridging",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "lib",
+    "page",
+    "web",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "magpie",
+    "magpie-page",
+    "magpie-plugin",
+    "xvfb",
+    "remote-browser",
+    "sign-in",
+    "gateway",
+    "linux"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MashiroMage/magpie-fingerprint-login.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MashiroMage/magpie-fingerprint-login/issues"
+  },
+  "engines": {
+    "bun": ">=1.1",
+    "node": ">=20"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.1"
+  },
+  "magpie": {
+    "name": "Fingerprint Login",
+    "summary": {
+      "en": "Isolated browser sign-in with interactive remote view, per-account proxy binding, and authenticated SOCKS5 bridging.",
+      "zh": "为 Magpie 提供隔离的独立浏览器登录与实时画面交互，支持账号级代理自动绑定与鉴权 SOCKS5 转发。"
+    },
+    "icon": "https://raw.githubusercontent.com/MashiroMage/magpie-fingerprint-login/main/page/icon.svg",
+    "page": {
+      "title": "Fingerprint Login",
+      "titles": {
+        "zh": "指纹登录",
+        "zh-TW": "指紋登入"
+      },
+      "file": "page/index.html",
+      "icon": "icon.svg",
+      "keepAlive": true,
+      "service": {
+        "port": 3496,
+        "option": "port"
+      }
+    },
+    "permissions": [
+      "providers:list"
+    ],
+    "options": {
+      "port": 3496
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node index.mjs"
+  }
+}

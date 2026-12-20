@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fingerprint Login</title>
+  <style>
+    :root { color-scheme: light dark; }
+    html, body { margin: 0; min-height: 100%; }
+    body { display:grid; place-items:center; padding:24px; box-sizing:border-box; background:var(--magpie-bg,Canvas); color:var(--magpie-fg,CanvasText); font:14px/1.6 system-ui,sans-serif; }
+    main { max-width:480px; text-align:center; }
+    strong { display:block; margin-bottom:6px; font-size:16px; }
+    p { margin:0; color:var(--magpie-muted,GrayText); }
+    button { margin-top:16px; padding:7px 18px; border:1px solid color-mix(in srgb,currentColor 25%,transparent); border-radius:8px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <main><strong id="title">Fingerprint Login</strong><p id="status">Connecting to service…</p><button id="retry" type="button" hidden>Retry</button></main>
+  <script src="_magpie/bridge.js"></script>
+  <script src="boot.js"></script>
+</body>
+</html>

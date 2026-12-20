@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="fp-token" content="__FINGERPRINT_LOGIN_TOKEN__">
+  <link rel="icon" href="icon.svg">
+  <title>Fingerprint Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img class="brand-icon" src="icon.svg" alt="">
+        <span class="brand-title" id="app-title">Fingerprint Login</span>
+      </div>
+      <nav class="nav-pills" aria-label="navigation">
+        <button class="nav-pill active" type="button" data-tab="login" id="tab-login">Sign-in</button>
+        <button class="nav-pill" type="button" data-tab="proxies" id="tab-proxies">Proxies</button>
+        <button class="nav-pill" type="button" data-tab="about" id="tab-about">Runtime</button>
+      </nav>
+      <div class="status-pill" id="service-status"><span class="dot"></span><span id="service-ready">Ready</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="tab-panel active" data-panel="login">
+      <div class="environment-alert" id="environment-alert" hidden>
+        <div class="alert-copy">
+          <strong id="environment-alert-title">Browser environment not ready</strong>
+          <span id="environment-alert-message"></span>
+        </div>
+        <button class="primary small" type="button" id="install-environment-inline">Install</button>
+      </div>
+
+      <div class="login-grid">
+        <aside class="control-rail">
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2 id="start-title">Sign-in session</h2>
+                <p id="start-copy">Isolated disposable profile; binds proxy to account on completion.</p>
+              </div>
+              <button class="icon-btn" type="button" id="refresh-accounts" title="Refresh accounts">↻</button>
+            </div>
+
+            <form id="login-form" class="form-stack" novalidate>
+              <label class="field">
+                <span id="provider-label">Provider</span>
+                <select id="provider" required></select>
+              </label>
+
+              <label class="field" id="account-field" hidden>
+                <span id="account-label">Account (optional)</span>
+                <select id="account">
+                  <option value="" id="account-new">New / auto-detect</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span id="browser-mode-label">Browser mode</span>
+                <select id="browser-mode">
+                  <option value="remote">Managed browser</option>
+                  <option value="local">Link only (local browser)</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span id="proxy-label">Proxy exit</span>
+                <select id="proxy">
+                  <option value="" id="direct">Direct</option>
+                </select>
+                <small id="proxy-sync-help">Automatically synced to Magpie accountProxies after sign-in.</small>
+              </label>
+
+              <div class="cta-row">
+                <button class="primary grow" type="button" id="start-login">Start sign-in</button>
+                <button class="secondary" type="button" id="cancel-login" hidden>Cancel</button>
+              </div>
+            </form>
+          </article>
+
+          <details class="card log-drawer" id="log-drawer">
+            <summary class="log-summary">
+              <span id="logs-title">Session log</span>
+              <span class="log-preview" id="log-preview">Idle</span>
+            </summary>
+            <div class="log-drawer-body">
+              <pre id="logs">Waiting to start a session…</pre>
+              <div class="log-actions">
+                <button class="text-btn" type="button" id="clear-log">Clear</button>
+              </div>
+            </div>
+          </details>
+        </aside>
+
+        <section class="card browser-stage" id="browser-card">
+          <div class="browser-bar">
+            <div class="chrome-nav">
+              <button type="button" class="chrome-btn" id="browser-back" title="Back" disabled>←</button>
+              <button type="button" class="chrome-btn" id="browser-reload" title="Reload" disabled>↻</button>
+              <button type="button" class="chrome-btn" id="browser-scroll-up" title="Scroll up" disabled>↑</button>
+              <button type="button" class="chrome-btn" id="browser-scroll-down" title="Scroll down" disabled>↓</button>
+            </div>
+            <div class="address-pill" id="browser-address" title="">about:blank</div>
+            <span class="focus-badge" id="focus-badge" hidden>No focus</span>
+            <span class="state-badge" id="browser-badge">IDLE</span>
+            <button type="button" class="ghost-btn" id="copy-login-url" disabled>Copy URL</button>
+            <button type="button" class="ghost-btn" id="browser-expand">Expand</button>
+          </div>
+
+          <div class="device-code-bar" id="device-code-bar" hidden>
+            <div>
+              <span id="device-code-label">Device code</span>
+              <strong id="device-code-value"></strong>
+            </div>
+            <button type="button" class="secondary small" id="copy-device-code">Copy code</button>
+          </div>
+
+          <div class="browser-screen" id="browser-screen" tabindex="0">
+            <img id="browser-frame" alt="Remote browser" hidden>
+            <div class="screen-empty" id="screen-empty">
+              <div class="screen-orb" id="screen-mark">✦</div>
+              <p id="screen-wait">Ready to sign in</p>
+              <small id="screen-help">Start a session to click and type directly here, or click Expand for full-screen control.</small>
+              <div class="launch-progress" id="launch-progress" hidden>
+                <div class="progress-track"><div class="progress-bar"></div></div>
+                <ol class="launch-steps" id="launch-steps"></ol>
+                <div class="launch-elapsed" id="launch-elapsed"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="browser-controls">
+            <div class="key-group">
+              <button type="button" data-key="Tab">Tab</button>
+              <button type="button" data-key="Enter">Enter</button>
+              <button type="button" data-key="Escape">Esc</button>
+              <button type="button" data-key="Backspace">⌫</button>
+              <button type="button" id="browser-clear" title="Clear focused input" disabled>Clear</button>
+            </div>
+            <div class="type-group">
+              <input id="browser-text" placeholder="Click screen to type directly, or send text here" autocomplete="off">
+              <button class="primary small" type="button" id="send-text">Send</button>
+            </div>
+            <button type="button" class="ghost-btn" id="toggle-cli" hidden>Callback</button>
+          </div>
+
+          <div class="cli-toolbar" id="cli-toolbar" hidden>
+            <span id="cli-input-label">Manual callback URL or verification code</span>
+            <div class="cli-toolbar-row">
+              <input id="cli-input" placeholder="Paste full callback URL or verification code" autocomplete="off">
+              <button class="secondary small" type="button" id="send-cli-input">Submit</button>
+            </div>
+          </div>
+
+          <div class="meta-strip" id="fingerprint-summary" hidden></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="proxies">
+      <div class="proxy-grid">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2 id="proxy-title">Proxy pool</h2>
+              <p id="proxy-copy">Stored locally (0600); speed tests detect exit region and timezone.</p>
+            </div>
+            <button class="ghost-btn" type="button" id="refresh-proxies">Refresh</button>
+          </div>
+          <div id="proxy-list" class="proxy-list"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <div class="seg-switch" role="tablist">
+              <button class="seg-btn active" type="button" data-proxy-mode="single" id="proxy-mode-single">Add proxy</button>
+              <button class="seg-btn" type="button" data-proxy-mode="bulk" id="proxy-mode-bulk">Bulk import</button>
+            </div>
+          </div>
+
+          <form id="proxy-form" class="form-grid" novalidate>
+            <label class="field wide">
+              <span id="proxy-name-label">Name</span>
+              <input id="proxy-name" placeholder="e.g. Node A" required>
+            </label>
+            <label class="field">
+              <span id="proxy-type-label">Protocol</span>
+              <select id="proxy-type">
+                <option value="http">HTTP</option>
+                <option value="https">HTTPS</option>
+                <option value="socks5">SOCKS5</option>
+              </select>
+            </label>
+            <label class="field">
+              <span id="proxy-host-label">Host</span>
+              <input id="proxy-host" placeholder="proxy.example.com" required>
+            </label>
+            <label class="field">
+              <span id="proxy-port-label">Port</span>
+              <input id="proxy-port" type="number" min="1" max="65535" placeholder="8080" required>
+            </label>
+            <label class="field">
+              <span id="proxy-user-label">Username (optional)</span>
+              <input id="proxy-user" autocomplete="off">
+            </label>
+            <label class="field wide">
+              <span id="proxy-password-label">Password (optional)</span>
+              <input id="proxy-password" type="password" autocomplete="new-password">
+            </label>
+            <div class="cta-row wide">
+              <button class="primary grow" type="button" id="save-proxy">Save proxy</button>
+            </div>
+          </form>
+
+          <form id="proxy-bulk-form" class="form-stack" novalidate hidden>
+            <label class="field">
+              <span id="bulk-type-label">Default protocol (when omitted)</span>
+              <select id="proxy-bulk-type">
+                <option value="http">HTTP</option>
+                <option value="https">HTTPS</option>
+                <option value="socks5">SOCKS5</option>
+              </select>
+            </label>
+            <label class="field">
+              <span id="bulk-copy">One entry per line (host:port or full URL; # lines ignored).</span>
+              <textarea id="proxy-bulk" rows="6" placeholder="198.51.100.10:8080&#10;http://proxy.example.com:8080&#10;socks5://user:pass@203.0.113.20:1080"></textarea>
+            </label>
+            <div class="cta-row">
+              <button class="primary grow" type="button" id="bulk-import">Import proxies</button>
+            </div>
+            <pre id="proxy-import-result" class="import-result" hidden></pre>
+          </form>
+
+          <p class="hint-line" id="proxy-note">Authenticated SOCKS5 proxies tunnel over localhost; credentials never enter logs.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="about">
+      <div class="env-wrap">
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2 id="environment-title">Gateway runtime</h2>
+              <p id="environment-copy">Checks Chromium, Xvfb virtual display, and CJK font availability.</p>
+            </div>
+            <span class="state-badge" id="environment-badge">Checking</span>
+          </div>
+
+          <div class="status-grid" id="status-grid"></div>
+          <div id="environment-summary" class="environment-summary">Checking environment…</div>
+
+          <div class="cta-row top-gap">
+            <button class="secondary" type="button" id="detect-environment">Re-check</button>
+            <button class="primary" type="button" id="install-environment" hidden>Install missing</button>
+          </div>
+          <pre id="environment-output" class="environment-output" hidden></pre>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
