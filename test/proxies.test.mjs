@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { addProxy, addProxies, deleteProxy, loadProxies, parseProxyLines, proxyEnvironment, toPlaywrightProxy } from "../lib/proxies.mjs";
+import { addProxy, addProxies, deleteProxy, loadProxies, LOOPBACK_BYPASS, parseProxyLines, proxyEnvironment, toPlaywrightProxy } from "../lib/proxies.mjs";
 
 test("proxy records are stored with secrets local and projected without them", async () => {
   const root = await mkdtemp(join(tmpdir(), "magpie-fingerprint-proxy-"));
@@ -12,15 +12,17 @@ test("proxy records are stored with secrets local and projected without them", a
   assert.equal(proxy.password, undefined);
   const stored = JSON.parse(await readFile(join(root, "proxies.json"), "utf8"));
   assert.equal(stored[0].password, "p");
-  assert.deepEqual(toPlaywrightProxy(stored[0]), { server: "http://192.0.2.10:8080", username: "u", password: "p" });
+  assert.deepEqual(toPlaywrightProxy(stored[0]), { server: "http://192.0.2.10:8080", bypass: LOOPBACK_BYPASS, username: "u", password: "p" });
   await deleteProxy(root, proxy.id);
   assert.deepEqual(await loadProxies(root), []);
 });
 
 test("IPv6 proxy hosts are bracketed for Playwright", () => {
   assert.equal(toPlaywrightProxy({ type: "https", host: "2001:db8::10", port: 443 }).server, "https://[2001:db8::10]:443");
+  assert.equal(toPlaywrightProxy({ type: "https", host: "2001:db8::10", port: 443 }).bypass, LOOPBACK_BYPASS);
   const env = proxyEnvironment({ type: "socks5", host: "198.51.100.10", port: 1080 }, {});
   assert.equal(env.HTTPS_PROXY, "socks5://198.51.100.10:1080");
+  assert.match(env.NO_PROXY, /localhost/);
 });
 
 test("proxy lines import with a default type and skip duplicates", async () => {
