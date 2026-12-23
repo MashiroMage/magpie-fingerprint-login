@@ -1,6 +1,6 @@
 {
   "name": "magpie-fingerprint-login",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Isolated browser sign-in plugin for Magpie with interactive remote view, automatic per-account proxy sync, and authenticated SOCKS5 bridging",
   "license": "MIT",
   "type": "module",

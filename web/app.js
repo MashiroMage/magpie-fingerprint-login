@@ -167,8 +167,11 @@ function applyScreenshot(shot) {
   hasLiveFrame = true;
 
   const address = $("browser-address");
-  address.textContent = shot.title ? `${shot.title} · ${compactUrl(shot.url)}` : compactUrl(shot.url);
-  address.title = shot.url || "";
+  const displayUrl = shot.url && !shot.url.startsWith("chrome-error://") ? shot.url : (currentSession?.url || shot.url || "");
+  address.textContent = shot.title && !shot.url?.startsWith("chrome-error://")
+    ? `${shot.title} · ${compactUrl(displayUrl)}`
+    : compactUrl(displayUrl);
+  address.title = displayUrl;
   updateFocusBadge(shot.focused || null);
 }
 
@@ -415,7 +418,12 @@ function renderSummary(session) {
   if (fingerprint) {
     chips.push(`<span class="fp-chip">${escapeHtml(fingerprint.locale)}</span>`);
     chips.push(`<span class="fp-chip">${escapeHtml(fingerprint.timezone)}</span>`);
-    chips.push(`<span class="fp-chip">${escapeHtml(fingerprint.viewport.width)}×${escapeHtml(fingerprint.viewport.height)}</span>`);
+    const scr = fingerprint.screen || fingerprint.viewport;
+    const vp = fingerprint.viewport;
+    const resTip = scr && vp && (scr.width !== vp.width || scr.height !== vp.height)
+      ? ` title="${escapeHtml(t(`屏幕 ${scr.width}×${scr.height} · 视口 ${vp.width}×${vp.height}`, `Screen ${scr.width}×${scr.height} · Viewport ${vp.width}×${vp.height}`))}"`
+      : "";
+    chips.push(`<span class="fp-chip"${resTip}>${escapeHtml(scr.width)}×${escapeHtml(scr.height)}</span>`);
   }
   if (session?.proxySynced?.synced) {
     chips.push(`<span class="fp-chip">${escapeHtml(t(`已绑定: ${session.proxySynced.proxy}`, `Bound: ${session.proxySynced.proxy}`))}</span>`);
@@ -1148,6 +1156,7 @@ $("install-environment").addEventListener("click", () => void triggerInstall());
 $("install-environment-inline").addEventListener("click", () => void triggerInstall());
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
+    void loadProviders().catch(() => {});
     void pollState();
     if (currentSession?.id && currentSession.browserMode !== "local") void refreshScreenshot();
   }
