@@ -52,6 +52,22 @@ test("bindAccountProxy writes per-account proxy and preserves sibling entries", 
   assert.equal(saved.providers[1].accountProxies["u@example.com"], "direct");
 });
 
+test("bindAccountProxy creates missing provider entry and supports Team account keys", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "magpie-cfg-new-"));
+  const env = { MAGPIE_CONFIG_DIR: dir };
+  const bound = await bindAccountProxy({
+    env,
+    provider: "codex",
+    user: "Alice@Example.com · Team",
+    proxy: { type: "socks5", host: "203.0.113.20", port: 1080 },
+  });
+  assert.equal(bound.synced, true);
+  assert.equal(bound.account, "alice@example.com · team");
+  const saved = JSON.parse(await readFile(join(dir, "providers.json"), "utf8"));
+  assert.equal(saved.providers[0].id, "codex");
+  assert.equal(saved.providers[0].accountProxies["alice@example.com · team"], "socks5://203.0.113.20:1080");
+});
+
 test("readProviderDefaultProxies strips credentials and readInstalledPluginProviders normalizes ids", async () => {
   const dir = await mkdtemp(join(tmpdir(), "magpie-cfg-read-"));
   await writeFile(

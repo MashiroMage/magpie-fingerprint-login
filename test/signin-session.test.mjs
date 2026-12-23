@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { commandFor, findDeviceCode, findUrls, SigninSessionManager } from "../lib/signin-session.mjs";
+import { commandFor, findDeviceCode, findUrls, parseSignedInUser, SigninSessionManager } from "../lib/signin-session.mjs";
 
 function fakeChild() {
   const child = new EventEmitter();
@@ -52,6 +52,58 @@ test("local browserMode skips gateway browser launch and syncs proxy on completi
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(manager.get(started.id).state, "done");
   assert.equal(synced?.user, "fresh@example.com");
+  await manager.close();
+});
+
+test("parseSignedInUser extracts Team, renewed, aliased, and first accounts from Magpie stdout", () => {
+  assert.equal(
+    parseSignedInUser(["✓ added user@example.com · Team · use it: magpie accounts switch codex user@example.com · Team"], "codex"),
+    "user@example.com · Team",
+  );
+  assert.equal(
+    parseSignedInUser(["✓ My Alias (user@example.com · Team) is already listed — its sign-in was renewed"], "codex"),
+    "user@example.com · Team",
+  );
+  assert.equal(
+    parseSignedInUser(["✓ codex is signed in as fresh@example.com"], "codex"),
+    "fresh@example.com",
+  );
+  assert.equal(
+    parseSignedInUser(["✓ added octocat · with the other Copilot accounts in magpie's window"], "copilot"),
+    "octocat",
+  );
+});
+
+test("stdout account parsing binds Team account proxy before session marks done", async () => {
+  let child;
+  let synced = null;
+  let stateDuringSync = "";
+  const manager = new SigninSessionManager({
+    env: {},
+    cli: "magpie",
+    spawnImpl: () => { child = fakeChild(); return child; },
+    // Simulate magpie accounts --json failing/timing out completely.
+    listAccountsImpl: async () => [],
+    syncProxyImpl: async (payload) => {
+      stateDuringSync = manager.get(started.id).state;
+      synced = payload;
+      return { synced: true, proxy: "socks5://198.51.100.10:1080" };
+    },
+    browserFactory: async () => ({}),
+  });
+  const started = await manager.start({
+    provider: "codex",
+    mode: "native",
+    browserMode: "local",
+    proxy: { type: "socks5", host: "198.51.100.10", port: 1080 },
+  });
+  child.stdout.emit("data", "✓ added alice@example.com · Team · use it: magpie accounts switch codex alice@example.com · Team\n");
+  child.emit("close", 0);
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  assert.notEqual(stateDuringSync, "done");
+  assert.equal(manager.get(started.id).state, "done");
+  assert.equal(synced?.user, "alice@example.com · Team");
+  assert.equal(manager.get(started.id).proxySynced?.synced, true);
   await manager.close();
 });
 
